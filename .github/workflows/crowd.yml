@@ -58,13 +58,15 @@ jobs:
           # a spare copy of Stratton's own report, for when a phone can't reach it
           try:
               q = urllib.request.Request("https://mtnpowder.com/feed?resortId=1", headers={"User-Agent": "Mozilla/5.0"})
-              f = json.load(urllib.request.urlopen(q, timeout=25)); keep = ("Name", "StatusEnglish", "SnowMaking")
-              area = [{k: [{n: x.get(n) for n in keep} for x in A.get(k) or []] for k in ("Trails", "Lifts")} for A in f["MountainAreas"]]
+              f = json.load(urllib.request.urlopen(q, timeout=25)); keep = ("Name", "MountainAreaName", "StatusEnglish", "SnowMaking", "Grooming", "Difficulty", "Moguls", "Glades", "TerrainParkFeatures")
+              area = [{k: [{n: x[n] for n in keep if x.get(n) is not None} for x in A.get(k) or []] for k in ("Trails", "Lifts")} for A in f["MountainAreas"]]
               json.dump({"t": int(time.time()), "SnowReport": {k: v for k, v in f["SnowReport"].items() if k != "Report"}, "MountainAreas": area}, open("strat.json", "w"), separators=(",", ":"))
               print("report:", f["SnowReport"].get("TotalOpenTrails"), "runs,", f["SnowReport"].get("TotalOpenLifts"), "lifts")
           except Exception as e: print("report missed:", e)
           PY
           python3 /tmp/count.py
+          curl -sf -o snow.json "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/crowd/snow.json" || true
+          curl -sf -o /tmp/snow.py "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/main/snow.py" && python3 /tmp/snow.py || echo "snow check missed"
           git init -q -b crowd
           git add *.json
           git -c user.name=crowd -c user.email=crowd@users.noreply.github.com commit -qm "People count"
