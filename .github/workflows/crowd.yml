@@ -18,6 +18,7 @@ jobs:
           curl -sSfL -o /tmp/eye.onnx https://github.com/Megvii-BaseDetection/YOLOX/releases/download/0.1.1rc0/yolox_s.onnx
           echo "c5c2d13e59ae883e6af3b45daea64af4833a4951c92d116ec270d9ddbe998063  /tmp/eye.onnx" | sha256sum -c -
           curl -sf -o crowd.json "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/crowd/crowd.json" || echo "first run"
+          curl -sf -o strat.json "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/crowd/strat.json" || true
           cat > /tmp/count.py <<'PY'
           # Counts the people on Stratton's public cameras. It saves only the numbers, never the pictures.
           import json, os, time, hashlib, urllib.request, cv2, numpy as np, onnxruntime as ort
@@ -54,9 +55,17 @@ jobs:
           if seen: log = (log+[{"t": int(time.time()), **seen}])[-700:]
           json.dump({"marks": marks, "log": log}, open("crowd.json", "w"), separators=(",", ":"))
           print("people seen:", seen)
+          # a spare copy of Stratton's own report, for when a phone can't reach it
+          try:
+              q = urllib.request.Request("https://mtnpowder.com/feed?resortId=1", headers={"User-Agent": "Mozilla/5.0"})
+              f = json.load(urllib.request.urlopen(q, timeout=25)); keep = ("Name", "StatusEnglish", "SnowMaking")
+              area = [{k: [{n: x.get(n) for n in keep} for x in A.get(k) or []] for k in ("Trails", "Lifts")} for A in f["MountainAreas"]]
+              json.dump({"t": int(time.time()), "SnowReport": {k: v for k, v in f["SnowReport"].items() if k != "Report"}, "MountainAreas": area}, open("strat.json", "w"), separators=(",", ":"))
+              print("report:", f["SnowReport"].get("TotalOpenTrails"), "runs,", f["SnowReport"].get("TotalOpenLifts"), "lifts")
+          except Exception as e: print("report missed:", e)
           PY
           python3 /tmp/count.py
           git init -q -b crowd
-          git add crowd.json
+          git add *.json
           git -c user.name=crowd -c user.email=crowd@users.noreply.github.com commit -qm "People count"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" crowd
