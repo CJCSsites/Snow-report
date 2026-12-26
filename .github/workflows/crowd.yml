@@ -17,8 +17,9 @@ jobs:
           mkdir -p /tmp/out && cd /tmp/out
           curl -sSfL -o /tmp/eye.onnx https://github.com/Megvii-BaseDetection/YOLOX/releases/download/0.1.1rc0/yolox_s.onnx
           echo "c5c2d13e59ae883e6af3b45daea64af4833a4951c92d116ec270d9ddbe998063  /tmp/eye.onnx" | sha256sum -c -
-          curl -sf -o crowd.json "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/crowd/crowd.json" || echo "first run"
-          curl -sf -o strat.json "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/crowd/strat.json" || true
+          R="https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY"
+          git clone -q --depth 1 -b main "$R" /tmp/main
+          if git ls-remote --exit-code --heads "$R" crowd > /dev/null; then git clone -q --depth 1 -b crowd "$R" /tmp/old && cp /tmp/old/*.json .; else echo "first run"; fi
           cat > /tmp/count.py <<'PY'
           # Counts the people on Stratton's public cameras. It saves only the numbers, never the pictures.
           import json, os, time, hashlib, urllib.request, cv2, numpy as np, onnxruntime as ort
@@ -65,8 +66,7 @@ jobs:
           except Exception as e: print("report missed:", e)
           PY
           python3 /tmp/count.py
-          curl -sf -o snow.json "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/crowd/snow.json" || true
-          curl -sf -o /tmp/snow.py "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/main/snow.py" && python3 /tmp/snow.py || echo "snow check missed"
+          python3 /tmp/main/snow.py || echo "snow check missed"
           git init -q -b crowd
           git add *.json
           git -c user.name=crowd -c user.email=crowd@users.noreply.github.com commit -qm "People count"
