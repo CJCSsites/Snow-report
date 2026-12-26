@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="build" content="304e4d"><meta charset="utf-8">
+<meta name="build" content="cb4af1"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Snow Report</title>
 <meta name="description" content="Live snow, radar, cams and 3D maps for ski mountains all over the USA.">
@@ -45,6 +45,7 @@ body{padding-left:calc(64px + env(safe-area-inset-left))}
 .lvl{flex:none;color:#0a1526;border-radius:9px;padding:3px 10px;font-size:14px;white-space:nowrap}.chead{display:flex;gap:12px;align-items:center}.chead .lvl{font-size:20px;padding:5px 13px}.chours{display:flex;gap:4px;height:104px;margin:14px 0 10px}.chours i{flex:1;display:flex;flex-direction:column;justify-content:flex-end;font-style:normal;border-radius:7px;padding:3px 2px 0}.chours i.on{background:#ffffff2e}.chours s{display:block;border-radius:5px 5px 2px 2px;flex:0 1 auto}.chours s.g{opacity:.45}.chours em{font-style:normal;font-size:12px;text-align:center;line-height:20px;flex:none}.cday{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid #ffffff1c}.cday:first-child{border-top:0}
 .tap{cursor:pointer;-webkit-tap-highlight-color:#ffffff22}.tap:active{opacity:.75}.card:not(.best)>.info.tap b:last-child::after,.cday.tap>:last-child::after,#pop .prow2.tap>b::after{content:"\203A";margin-left:8px;opacity:.6;font-weight:400}.cday.tap .lvl::after{display:none!important}.best .info.tap{position:relative;padding-right:20px}.best .info.tap::after{content:"\203A";position:absolute;right:0;top:50%;translate:0 -50%;opacity:.6;font-size:20px}.part.tap::after,#crowd .card.tap::after{content:"Tap for why \203A";display:block;margin-top:10px;color:var(--aqua);font-size:14px;font-weight:650}
 #about{width:100%;max-width:600px;max-height:84dvh;margin:auto auto 0;border:0;border-radius:24px 24px 0 0;background:#14213b;color:var(--ink);padding:14px 18px calc(24px + env(safe-area-inset-bottom));overflow:auto}#about::backdrop{background:#050b16b3}#about .ptop{display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:-14px;background:#14213b;padding:10px 0 8px}#about h2{margin:0}#about .ptop button{flex:none;width:44px;padding:0}#about h3{margin:16px 0 6px;font-size:18px}#about ul{margin:0;padding-left:20px;display:grid;gap:8px}.abig{font-size:32px;font-weight:750;letter-spacing:-.02em;line-height:1.15;margin-bottom:6px;color:var(--aqua)}
+#gunline{font-weight:650}#gunline::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;background:#9fb0c9}#gunline.on::before{background:#5fd98a}
 /* parts */
 .alert{background:#7a1f1a;border-radius:18px;padding:14px 16px;margin-top:14px}.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.three .card{padding:12px}.three b{display:block;font-size:22px;line-height:1.2}
 .depth{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:14px;align-items:end}.depth strong{font-size:44px;letter-spacing:-.03em;line-height:1.1;display:block}
@@ -78,7 +79,7 @@ body{padding-left:calc(64px + env(safe-area-inset-left))}
 </style>
 </head>
 <body>
-<header id="stage"><div id="onground" hidden></div><div id="head"><p id="place"></p><h1 id="big"></h1><p id="line"></p><p id="sub"></p></div>
+<header id="stage"><div id="onground" hidden></div><div id="head"><p id="place"></p><h1 id="big"></h1><p id="line"></p><p id="gunline" hidden></p><p id="sub"></p></div>
 <button id="openmap" aria-label="Open the map"><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3h5v5M8 17H3v-5M17 3l-6 6M3 17l6-6"/></svg></button><button id="shutmap">Done</button><div id="tools"><button data-do="in" aria-label="Zoom in">+</button><button data-do="out" aria-label="Zoom out">−</button><button data-do="left" aria-label="Turn left">↺</button><button data-do="right" aria-label="Turn right">↻</button></div>
 <div id="hud"></div></header>
 <main id="page"></main><footer id="ver" hidden><span id="vernum"></span><button id="newest">Refresh</button></footer>
@@ -947,7 +948,7 @@ window.WORLD={"r":["Alabama","Alaska","Arizona","California","Colorado","Connect
 {
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
 // ---- What the app knows. Checked Wed, Dec 23, 2026, 5:30 PM.
-const BUILD = "304e4d", SITE = !/claude/i.test(location.hostname) && location.protocol !== "about:"; let LIVE = null, HH = 18, DOW = 3; // SITE: outside Claude the page may load live weather
+const BUILD = "cb4af1", SITE = !/claude/i.test(location.hostname) && location.protocol !== "about:"; let LIVE = null, HH = 18, DOW = 3; // SITE: outside Claude the page may load live weather
 const DAY0 = new Date("2026-12-23T00:00:00-05:00"), cal = () => Math.floor((Date.now()-DAY0)/864e5); let START = DAY0; const DAYNAME = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 const openLast = ["Tyrolienne","Grizzly Access","Old Log Road","Overpass","Suntanner","Tyrolienne Park","Black Bear","Drifter Link","Frank's Fall Line","Janeway Junction","Lower Spruce","Lower West Meadow","Mike's Way","Old Number 8","Upper Spruce","Upper West Meadow"];
 const gunRuns = ["Stage 1","Tyrolienne","Village Walk","Grizzly Access","Lower Tamarack","Old Log Road","Snow Bowl Alley","Suntanner","Tyrolienne Park","Underpass","Yodeler","Yodeler Express","Way Home","Drifter Link","Get My Drift","Interstate","Janeway Junction","Lower Drifter","Polar Bear","Upper Drifter","Upper Slalom Glade"];
@@ -1226,7 +1227,7 @@ const page = () => { const h = hill(); document.body.classList.toggle("radaron",
 addEventListener("resize", () => S.tab === 6 && drawRadar());
 const icon = d => `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const ICONS = ["M10 2v16M3.1 6l13.8 8M16.900 6L3.100 14M7.500 3.500L10 5.500l2.500-2M7.500 16.500L10 14.500l2.500 2","M3 5h14v12H3zM3 9h14M7 3v4M13 3v4","M3 13l14 4M12.500 4.500a1.500 1.500 0 100-.01M10 7l-3 3 4 2-1 3M10 7l4 3","M1.500 16L7.500 5l4 7 2-3 5 7zM5.500 8.500l2 1.500 2-1.500","M3 8l8-3v8l-8-2zM7 12.500V17M4.500 17h5M14 6l3-2M14.500 9H18M14 12l3 2","M7 3L2 6l1.500 4L6 9v8h8V9l2.500 1L18 6l-5-3a3 3 0 01-6 0z","M10 10l5-6M10 17.500a7.500 7.500 0 117.500-7.500M10 13.500a3.500 3.500 0 113.500-3.500M10 10h.01","M2.500 6h10.500v8.500H2.500zM13 9l4.500-2.500v7.500L13 11.500"];
-const chrome = () => { const h = hill(); $("where").innerHTML = icon("M13 13l5 5M8.5 14.5a6 6 0 100-12 6 6 0 000 12z")+"Search"; $("where").setAttribute("aria-label", "Search. Now showing "+h.full); $("place").textContent = h.full; $("big").textContent = nowOf(h)+"°"; $("line").textContent = status(h); $("sub").textContent = why(h) || skyOf(h); document.querySelector("#tabs div").innerHTML = ORDER.map(i=>[TABS[i],i]).map(([n,i])=>`<button role="tab" data-tab="${i}" aria-selected="${i===S.tab}">${icon(ICONS[i])}${n}</button>`).join(""); };
+const chrome = () => { const h = hill(); $("where").innerHTML = icon("M13 13l5 5M8.5 14.5a6 6 0 100-12 6 6 0 000 12z")+"Search"; $("where").setAttribute("aria-label", "Search. Now showing "+h.full); $("place").textContent = h.full; $("big").textContent = nowOf(h)+"°"; $("line").textContent = status(h); { const g = $("gunline"), known = !!h.rep && h.gunsOn != null, n = h.guns?.length; g.hidden = !known; g.className = h.gunsOn ? "on" : ""; g.textContent = known ? h.gunsOn ? `Snow guns are on${n ? ` at ${n} ${n === 1 ? "run" : "runs"}` : ""}` : "Snow guns are off" : ""; } $("sub").textContent = why(h) || skyOf(h); document.querySelector("#tabs div").innerHTML = ORDER.map(i=>[TABS[i],i]).map(([n,i])=>`<button role="tab" data-tab="${i}" aria-selected="${i===S.tab}">${icon(ICONS[i])}${n}</button>`).join(""); };
 const openSearch = () => { $("sheet").showModal(); $("q").value = ""; results(""); };
 const every = HILLS.flatMap((h,i) => h.me ? [] : [...HILL_LINES[h.key].runs.split("\n").map((r,id)=>{const [n,c]=r.split("|");return {i,id,n,c:c[0],kind:"trail",h:h.name};}), ...HILL_LINES[h.key].lifts.split("\n").map((r,id)=>{const p=r.split("|");return {i,id,n:p[0],seats:p[4],kind:"lift",h:h.name};})]);
 const results = q => { q = q.trim().toLowerCase(); const hills = HILLS.map((h,i)=>[h,i]).filter(([h])=>!q||(h.full+" "+h.name).toLowerCase().includes(q)), more = q ? every.filter(x=>x.n.toLowerCase().includes(q)).slice(0, 40) : [], far = q ? hunt(q).slice(0, 40) : [];
