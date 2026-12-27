@@ -25,6 +25,14 @@ def spread(l):
     if len(l) < 5: l = [l[0]*.7]*2+[l[-1]*1.3]*2
     def at(f): p = f*(len(l)-1); u = int(p); return l[u]+(l[min(u+1, len(l)-1)]-l[u])*(p-u)
     hi = tidy(at(.75)); return [min(hi, tidy(at(.25))), hi]
+# how many hours the guns have run on each of Stratton's runs (24 is a full cover). Snow they made melts off slowly, over about 10 days
+def guns(old, now, last, rep):
+    on = {t["Name"] for A in rep["MountainAreas"] for t in A["Trails"] if t.get("SnowMaking") == "Yes"}; gap = min(24, max(0, (now-last)/3600)) if last else 0; out = {}
+    for n in set(old) | on:
+        o = old.get(n, {"h": 0, "on": 0}); h = o["h"]+(gap if n in on and o["on"] else 0 if n in on else -gap/10)
+        h = max(1, min(24, h)) if n in on else min(24, h)
+        if h > 0: out[n] = {"h": round(h, 1), "on": int(n in on)}
+    return out
 def measured(first, last):
     q = {"bbox": "-74.75,40.9,-74.0,41.35", "sdate": first, "edate": last, "elems": [{"name": "snow"}], "meta": ["name", "ll"], "output": "json"}
     return get("https://data.rcc-acis.org/MultiStnData?params="+urllib.parse.quote(json.dumps(q, separators=(",", ":"))))["data"]
@@ -54,8 +62,9 @@ def step(log, now, rep, guess, rows=None):
     return sorted(by.values(), key=lambda o: o["d"])[-120:]
 if __name__ == "__main__":
     now = D.datetime.now(NY); a = D.datetime.combine(now.date()+D.timedelta(days=1), D.time(7), NY).timestamp(); b = a+86400
-    try: log = json.load(open("snow.json"))["log"]
-    except Exception: log = []
+    try: was = json.load(open("snow.json"))
+    except Exception: was = {}
+    log = was.get("log", []); made = was.get("guns", {}); seen = was.get("gt", 0)
     guess = {}
     for p, at in PLACES.items():
         got = []
@@ -69,8 +78,8 @@ if __name__ == "__main__":
     rep = rows = None
     try:
         s = json.load(open("strat.json"))
-        if now.timestamp()-s["t"] < 3600: rep = s["SnowReport"]
+        if now.timestamp()-s["t"] < 3600: rep = s["SnowReport"]; made = guns(made, now.timestamp(), seen, s); seen = int(now.timestamp())
     except Exception as e: print("report missed:", e)
     try: rows = measured((now.date()-D.timedelta(days=2)).isoformat(), now.date().isoformat()); print("people who measure:", len(rows))
     except Exception as e: print("measured snow missed:", e)
-    log = step(log, now, rep, guess, rows); json.dump({"t": int(now.timestamp()), "log": log}, open("snow.json", "w"), separators=(",", ":")); print("snow:", log[-3:])
+    log = step(log, now, rep, guess, rows); json.dump({"t": int(now.timestamp()), "log": log, "guns": made, "gt": seen}, open("snow.json", "w"), separators=(",", ":")); print("snow:", log[-3:], made)
