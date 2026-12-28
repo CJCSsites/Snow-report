@@ -18,6 +18,7 @@ jobs:
           path: state.json
           key: state-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: state-
+      - run: git fetch -q --depth 1 origin crowd && git show FETCH_HEAD:snow.json > snow.json || echo "no saved snow guess"
       - run: node alerts.js
         env:
           ONESIGNAL_KEY: ${{ secrets.ONESIGNAL_KEY }}
