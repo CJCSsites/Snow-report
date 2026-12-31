@@ -1,0 +1,24 @@
+name: Snow guns
+on:
+  schedule:
+    - cron: "23 10-23/2 * * *"
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency:
+  group: guns
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: |
+          mkdir -p /tmp/out && cd /tmp/out
+          R="https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY"
+          git clone -q --depth 1 -b main "$R" /tmp/main
+          if git ls-remote --exit-code --heads "$R" guns > /dev/null; then git clone -q --depth 1 -b guns "$R" /tmp/old && cp /tmp/old/guns.json .; fi
+          python3 /tmp/main/gunnotes.py
+          git init -q -b guns
+          git add guns.json
+          git -c user.name=guns -c user.email=guns@users.noreply.github.com commit -qm "Snow guns"
+          git push -qf "$R" guns
