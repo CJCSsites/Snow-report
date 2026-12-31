@@ -1,0 +1,24 @@
+name: Mountain cams
+on:
+  schedule:
+    - cron: "41 9 * * 1,5"
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency:
+  group: cams
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - run: |
+          mkdir -p /tmp/out && cd /tmp/out
+          R="https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY"
+          git clone -q --depth 1 -b main "$R" /tmp/main
+          if git ls-remote --exit-code --heads "$R" cams > /dev/null; then git clone -q --depth 1 -b cams "$R" /tmp/old && cp /tmp/old/cams.json .; fi
+          python3 /tmp/main/cams.py
+          git init -q -b cams
+          git add cams.json
+          git -c user.name=cams -c user.email=cams@users.noreply.github.com commit -qm "Mountain cams"
+          git push -qf "$R" cams
