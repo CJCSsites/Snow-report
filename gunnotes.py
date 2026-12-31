@@ -51,14 +51,45 @@ def look(k, u, today):
     d = dated(L, today)
     if not d: return k, None, "no fresh date, %d lines" % len(L)+(" "+str([x[:160] for x in L if TALK.search(x) or re.search(r"\\b(Dec|Jan)\\w* \\d|\\b1[12]/\\d", x)][:7]))
     on, n, say, good = judge(L); at = named(k, good) if on else []; return k, None if on is None else {"d": d.isoformat(), "on": on, **({"n": n} if n else {}), **({"at": at} if at else {})}, say or "says nothing"
+# how long the guns have been on at each run, for the mountains whose reports list them run by run
+FEEDS = {"strat": 1, "70": 70, "5": 5, "6": 6, "49": 49, "59": 59, "60": 60, "61": 61, "62": 62, "65": 65, "93": 93}
+def track(log, on, now, seen, changed):
+    # each run: [on since, 1 if we saw it turn on, last seen on, off since (0 if on)]. seen: the check before this one
+    out = {}; fresh = seen and now-seen < 2.2*3600; at = int(changed) if changed and seen and seen < changed <= now else int(now)
+    for n in set(log) | set(on):
+        o = log.get(n)
+        if n in on: out[n] = [o[0], o[1], int(now), 0] if o and not o[3] and now-o[2] < 30*3600 else [at, int(bool(fresh or (seen and at < now))), int(now), 0]
+        elif o:
+            e = o[3] or at
+            if now-e < 4*86400: out[n] = [o[0], o[1], o[2], e]
+    return out
+def runs_on(k):
+    if k == "loon":
+        B = "https://raw.githubusercontent.com/jacobschulman/ski-run-scraper/main/data/loon/terrain/"; get = lambda u: json.load(urllib.request.urlopen(u, timeout=25)); f = get(B+get(B+"index.json")["files"][0]+".json")
+        t = D.datetime.fromisoformat(f["scrapedAt"].replace("Z", "+00:00")).timestamp(); return {x["Name"].strip() for a in f["GroomingAreas"] for x in a.get("Trails") or [] if x.get("SnowMaking")}, None, t
+    f = json.load(urllib.request.urlopen(urllib.request.Request(f"https://mtnpowder.com/feed?resortId={FEEDS[k]}", headers={"User-Agent": "Mozilla/5.0"}), timeout=25)); t = D.datetime.strptime(f["SnowReport"]["LastUpdate"], "%Y-%m-%dT%H:%M:%S%z").timestamp()
+    return {x["Name"].strip() for a in f["MountainAreas"] for x in a.get("Trails") or [] if x.get("SnowMaking") == "Yes"}, t, t
+def times(was, now):
+    out = dict(was)
+    for k in [*FEEDS, "loon"]:
+        try:
+            on, changed, wrote = runs_on(k); o = was.get(k, {"t": 0, "r": {}})
+            if now-wrote > 40*3600: print(k, "old report, skipped"); continue
+            out[k] = {"t": int(now), "r": track(o["r"], on, now, o["t"], changed)}; print(k, len(on), "runs with guns on")
+        except Exception as e: print(k, "guns missed:", e)
+    return out
 if __name__ == "__main__":
     now = D.datetime.now(NY); same = {}
-    try: old = json.load(open("guns.json")).get("m", {})
-    except Exception: old = {}
+    try: was = json.load(open("guns.json"))
+    except Exception: was = {}
+    old = was.get("m", {}); was["log"] = times(was.get("log", {}), now.timestamp())
+    # the daily updates are only read in the daytime, about every 2 hours
+    if not 5 <= now.hour <= 20 or time.time()-was.get("mt", 0) < 100*60:
+        was["m"] = {k: o for k, o in old.items() if o["d"] >= (now.date()-D.timedelta(days=2)).isoformat()}; json.dump({**was, "t": int(time.time())}, open("guns.json", "w"), separators=(",", ":")); sys.exit()
     new = {}
     with ThreadPoolExecutor(4) as P: got = list(P.map(lambda q: look(q[0], q[1], now.date()), URLS.items()))
     for k, v, why in got:
         print(k, v, "|", str(why)[:900]); o = old.get(k)
         if v: new[k] = v
         elif isinstance(why, str) and why.startswith("missed") and o and o["d"] >= (now.date()-D.timedelta(days=2)).isoformat(): new[k] = o
-    json.dump({"t": int(time.time()), "m": new}, open("guns.json", "w"), separators=(",", ":")); print(len(new), "mountains say")
+    json.dump({"t": int(time.time()), "mt": int(time.time()), "m": new, "log": was["log"]}, open("guns.json", "w"), separators=(",", ":")); print(len(new), "mountains say")
