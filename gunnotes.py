@@ -18,7 +18,7 @@ def dated(L, today):
             try: d = D.date(int(m[3] or today.year), [q[:3] for q in MON].index(m[1])+1, int(m[2])) if m[1] else D.date(2000+int(m[7]), int(m[4]), int(m[5]))
             except ValueError: continue
             if 0 <= (today-d).days <= 2 and not re.search(r"updated (%s)|copyright" % "|".join(MON), x, re.I): return d
-TALK = re.compile(r"snow ?-?mak|snow ?guns?|\bguns\b|(making|blowing) (\w+ )?snow\b", re.I)
+TALK = re.compile(r"snow ?-?mak|snow ?guns?|\bguns\b|(making|blowing|made|blew) (\w+ )?snow\b", re.I)
 OFF = re.compile(r"\b(no|not|isn.t|wasn.t|aren.t|without|unable|too warm|paus\w+|on hold|suspend\w*|shut (down|off)|finished|complet\w+|wait\w*|hop(e|ing)|once|when|if|as soon as|until|resum\w+|start(ing)? (up )?(again|tomorrow|later))\b", re.I)
 ON = re.compile(r"full (force|swing|steam|speed)|around the clock|(snow ?making|guns)\b[^.]{0,60}\b(underway|in progress|continu\w+|fired up|firing|running|blowing|is on\b|are on\b)|continu\w+ (with )?(our |the |to )?(snow ?making|mak\w+ snow|blow\w* snow)|snow ?mak(ers|ing (crew|team))\b[^.]{0,40}\b(hard at work|continu\w+|was busy|were busy|worked|working)|(making|blowing|made|blew) (\w+ )?snow (last night|overnight|on |in |at |all|today|yesterday|through)|\d+ (snow ?)?guns|guns? (blowing|fired up|running)", re.I)
 SOON = re.compile(r"opportunit|snow ?making and grooming|ready to|look(ing)? forward|looking ahead|forecast|likely|\b(mon|tues|wednes|thurs|fri|satur|sun)day\b|this week|next week|will be able", re.I)
