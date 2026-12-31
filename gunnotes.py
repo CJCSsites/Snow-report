@@ -1,5 +1,5 @@
 # Reads each mountain's own daily update for what it says about its snow guns. It saves only on or off, how many, and the day, never the text.
-import json, re, sys, html, time, datetime as D, urllib.request
+import json, re, sys, html, time, datetime as D, urllib.request, urllib.parse, urllib.error
 from concurrent.futures import ThreadPoolExecutor
 from zoneinfo import ZoneInfo
 NY = ZoneInfo("America/New_York"); V = "/the-mountain/mountain-conditions/snow-and-weather-report.aspx"
@@ -20,17 +20,23 @@ def dated(L, today):
             if 0 <= (today-d).days <= 1 and not re.search(r"updated|copyright", x, re.I): return d
 TALK = re.compile(r"snow ?-?mak|snow ?guns?|\bguns\b|(making|blowing) (\w+ )?snow\b", re.I)
 OFF = re.compile(r"\b(no|not|isn.t|wasn.t|aren.t|without|unable|too warm|paus\w+|on hold|suspend\w*|shut (down|off)|finished|complet\w+|wait\w*|hop(e|ing)|once|when|if|as soon as|until|resum\w+|start(ing)? (up )?(again|tomorrow|later))\b", re.I)
-ON = re.compile(r"full (force|swing|steam|speed)|around the clock|hard at work|underway|in progress|continu\w+|(guns|snow ?makers|team|crew)\b[^.]{0,60}\b(on|blowing|running|firing|working|making)|(making|blowing) (\w+ )?snow|made snow|snow ?making (is|was|will)|last night|overnight|today|tonight|currently|\d+ (snow ?)?guns", re.I)
+ON = re.compile(r"full (force|swing|steam|speed)|around the clock|(snow ?making|guns)\b[^.]{0,60}\b(underway|in progress|continu\w+|fired up|firing|running|blowing|is on\b|are on\b)|continu\w+ (with )?(our |the |to )?(snow ?making|mak\w+ snow|blow\w* snow)|snow ?mak(ers|ing (crew|team))\b[^.]{0,40}\b(hard at work|continu\w+|was busy|were busy|worked|working)|(making|blowing|made|blew) (\w+ )?snow (last night|overnight|on |in |at |all|today|yesterday|through)|\d+ (snow ?)?guns|guns? (blowing|fired up|running)", re.I)
+SOON = re.compile(r"opportunit|snow ?making and grooming|ready to|look(ing)? forward|looking ahead|forecast|likely|\b(mon|tues|wednes|thurs|fri|satur|sun)day\b|this week|next week|will be able", re.I)
 def judge(L):
     say = [s for x in L if len(x) > 30 for s in re.split(r"(?<=[.!?])\s+", x) if TALK.search(s) and len(s) < 500 and not re.search(r"snow ?making (covers|coverage|on \d+%)|\d+% (snow ?making)|weather and snow|be aware|caution|stay (clear|away)|keep (clear|away)|avoid|hazard|visib", s, re.I)]
-    on = [s for s in say if ON.search(s) and not OFF.search(s)]; no = [s for s in say if re.search(r"\bno snow ?making|not (be )?(making|blowing) snow|snow ?making (is|was|has been|remains) (off|paused|on hold|suspended|done|complete)|(guns|snow ?making) (are|is|were|was) (now |currently )?off|too warm (to|for)[^.]*(snow ?mak|make snow)", s, re.I)]
+    on = [s for s in say if ON.search(s) and not OFF.search(s) and not SOON.search(s)]; no = [s for s in say if re.search(r"\bno snow ?making|not (be )?(making|blowing) snow|snow ?making (is|was|has been|remains) (off|paused|on hold|suspended|done|complete)|(guns|snow ?making) (are|is|were|was) (now |currently )?off|too warm (to|for)[^.]*(snow ?mak|make snow)", s, re.I) and not SOON.search(s)]
     n = next(([int(a), int(b or a)] for s in on for a, b in re.findall(r"\b(\d{1,4})(?:\s*(?:-|\u2013|to|and)\s*(\d{1,4}))?\+? (?:snow ?)?(?:guns|snow ?makers)", s)), None)
     return (True if on else False if no else None), n, say
 def look(k, u, today):
-    try: L = page(u)
+    try:
+        try: L = page(u)
+        except urllib.error.HTTPError as e:
+            if e.code != 404: raise
+            home = "/".join(u.split("/")[:3]); h = urllib.request.urlopen(urllib.request.Request(home, headers={"User-Agent": "Mozilla/5.0"}), timeout=25).read().decode("utf-8", "replace")
+            l = [x for x in re.findall(r'href="([^"#?]+)', h) if re.search(r"snow-?(and-weather-)?-?report|conditions", x, re.I)]; print(k, "links:", sorted(set(l))[:8]); L = page(urllib.parse.urljoin(home, next(x for x in l if re.search("snow", x, re.I))))
     except Exception as e: return k, None, "missed: %s" % e
     d = dated(L, today)
-    if not d: return k, None, "no fresh date, %d lines" % len(L)
+    if not d: return k, None, "no fresh date, %d lines" % len(L)+(" "+str([x[:160] for x in L if TALK.search(x) or re.search(r"\\b(Dec|Jan)\\w* \\d|\\b1[12]/\\d", x)][:7]))
     on, n, say = judge(L); return k, None if on is None else {"d": d.isoformat(), "on": on, **({"n": n} if n else {})}, say or "says nothing"
 if __name__ == "__main__":
     now = D.datetime.now(NY); same = {}
