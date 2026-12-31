@@ -15,6 +15,8 @@ def real(h):
     t = titled(h); return not re.search(r"\b404\b|not found|page (doesn|can)", t, re.I) and bool(re.search(r"\bcams?\b|web-?cam|camera", t, re.I) or re.search(r"youtube[^\"']*/embed|roundshot|hdontap|brownrice|streamlock|ipcamlive|webcam[^\"']*\.jpe?g|playlist\.m3u8|windy\.com/webcams", h, re.I))
 def tubes(h):
     h = h.replace("\\/", "/").replace("&amp;", "&"); return list(dict.fromkeys(re.findall(r"(?:youtube(?:-nocookie)?\.com/(?:embed/|watch\?v=|live/|v/)|youtu\.be/|i\.ytimg\.com/vi/)(?!videoseries|live_stream)([\w-]{11})(?![\w-])", h)))
+# sites that won't talk to a robot, looked up by hand on Dec 31, 2026. 1 means it isn't the mountain's own site
+EXTRA = {"Gore Mountain": ("https://goremountain.com/the-mountain/webcam/", 0), "Belleayre Mountain Ski Center": ("https://www.belleayre.com/mountain/web-cams/", 0), "Smugglers' Notch Resort": ("https://www.smuggs.com/conditions-stats/web-cams/", 0), "Eldora": ("https://www.eldora.com/the-mountain/current-conditions/webcams/", 0), "Catamount Mountain Resort": ("https://catamountski.com/winter/the-mountain/mountain-conditions", 0), "Whiteface Mountain Ski Center": ("https://opensnow.com/location/whiteface/cams", 1), "Mt Baker": ("https://snowstash.com/usa/washington/mt-baker/snow-cams", 1), "Pleasant Mountain": ("https://snowstash.com/usa/maine/pleasant-mountain/snow-cams", 1)}
 COUNT = {"yes": 0, "no": 0, "blind": 0}
 def live(i):
     # it must be on right now, and its owner must let other sites play it. When YouTube won't say, only a title that calls itself a cam counts
@@ -110,5 +112,8 @@ if __name__ == "__main__":
         if r_[0] not in m or not (m[r_[0]].get("p") or m[r_[0]]["v"]):
             u = more.get((r_[2], words(r_[0].split("|")[0]))) if len(r_) > 2 and words(r_[0].split("|")[0]) else None
             if u: m[r_[0]] = {"p": u, "v": [], "o": 1}
+    for k, (u, o) in EXTRA.items():
+        if any(r_[0] == k for r_ in L) and (k not in m or m[k].get("o") or not m[k].get("p")): m[k] = {"p": u, "v": m.get(k, {}).get("v", []), **({"o": 1} if o else {})}
+    m.pop("Chapman Hill Recreation Area", None)   # its link is a lake cam
     print(COUNT, sum(1 for v in m.values() if v.get("o")), "from the list")
     json.dump({"at": int(time.time()), "n": len(L), "m": m, "bad": bad}, open("cams.json", "w"), separators=(",", ":"), ensure_ascii=False); print(len(L), "checked", len(m), "with cams", sum(1 for v in m.values() if v["v"]), "play here,", len(bad), "sites down")
