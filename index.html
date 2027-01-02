@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="build" content="b92fa1"><meta charset="utf-8">
+<meta name="build" content="8966b1"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Snow Report</title>
 <meta name="description" content="Live snow, radar, cams and 3D maps for ski mountains all over the USA.">
@@ -1059,7 +1059,7 @@ window.WORLD={"r":["Alabama","Alaska","Arizona","California","Colorado","Connect
 {
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
 // ---- What the app knows. Checked Wed, Dec 23, 2026, 5:30 PM.
-const BUILD = "b92fa1", SITE = !/claude/i.test(location.hostname) && location.protocol !== "about:"; let LIVE = null, HH = 18, DOW = 3; // SITE: outside Claude the page may load live weather
+const BUILD = "8966b1", SITE = !/claude/i.test(location.hostname) && location.protocol !== "about:"; let LIVE = null, HH = 18, DOW = 3; // SITE: outside Claude the page may load live weather
 const DAY0 = new Date("2026-12-23T00:00:00-05:00"), cal = () => Math.floor((Date.now()-DAY0)/864e5); let START = DAY0; const DAYNAME = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 const openLast = ["Tyrolienne","Grizzly Access","Old Log Road","Overpass","Suntanner","Tyrolienne Park","Black Bear","Drifter Link","Frank's Fall Line","Janeway Junction","Lower Spruce","Lower West Meadow","Mike's Way","Old Number 8","Upper Spruce","Upper West Meadow"];
 const gunRuns = ["Stage 1","Tyrolienne","Village Walk","Grizzly Access","Lower Tamarack","Old Log Road","Snow Bowl Alley","Suntanner","Tyrolienne Park","Underpass","Yodeler","Yodeler Express","Way Home","Drifter Link","Get My Drift","Interstate","Janeway Junction","Lower Drifter","Polar Bear","Upper Drifter","Upper Slalom Glade"];
@@ -1380,7 +1380,7 @@ const gearCard = h => `<h2>What to wear</h2><button class="card go wide" style="
 const P = [
  h => { const d = h.days[today()], next = h.days.findIndex((x,i)=>i>=today()&&x[7]); return `${skyRow()}${SITE && h.me ? townBox() : ""}${yardCard(h)}${expectCard(h)}${alertBox(h)}${weekStrip(h)}${h.me ? `<h2>Temperature this week</h2><div class="card" style="padding:12px 6px">${chart(h)}</div><p class="soft" style="font-size:14px;margin-top:8px">Orange is the high and blue is the low. The dashed line is freezing.</p>${snowCheck(h)}` : ""}
   ${live()?`<h2>Right now</h2><div class="card therm">${thermo(nowOf(h))}<div>${row("Temperature", nowOf(h)+"°")}${row("Wind chill", feels(nowOf(h), windOf(h)))}${row("Wind now", windOf(h)+" mph")}${row("Wind, next 12 hours", windNext(h, 12)+" mph")}${row("Altitude", ELEV[h.id][0][1].toLocaleString("en-US")+" ft")}</div></div>`:""}${ahead(h)}
-  <h2>Today</h2><div class="three" style="grid-template-columns:1fr 1fr">${tile(d[0]+"°","high")}${tile(d[1]+"°","low")}${windDay(h, today()) ? tile(windDay(h, today()),"mph wind") : ""}${tile(d[5],"mph top gust")}</div><p class="card" style="margin-top:8px">${dayWord(d)} today. Tonight has a ${d[8]}% chance of ${KIND[d[3]].toLowerCase()}. ${live() ? `The coldest it gets in the next 12 hours is ${Math.min(...HOURS[h.id].t.slice(hourNo(), hourNo()+13))}°.` : ""}</p>
+  <h2>Today</h2><div class="three" style="grid-template-columns:1fr 1fr">${tile(d[0]+"°","high")}${tile(d[1]+"°","low")}${windDay(h, today()) ? tile(windDay(h, today()),"mph wind") : ""}${tile(d[5],"mph top gust")}</div><p class="card" style="margin-top:8px">${dayWord(d)} today. Tonight has a ${d[8]}% chance of ${(w => w || KIND[d[3]].toLowerCase())(live() && !d[7] && !d[4] ? (x => x[0] && x[1] && (x[0].v || x[1].v) ? x[0].v >= x[1].v ? "snow" : "rain" : "")(["snow", "rain"].map(k => topChance(h, k))) : "")}. ${live() ? `The coldest it gets in the next 12 hours is ${Math.min(...HOURS[h.id].t.slice(hourNo(), hourNo()+13))}°.` : ""}</p>
   <h2>Snow on the ground</h2><div class="card"><div class="depth"><div><strong id="deep">${deepSay(h)}</strong><p class="soft" id="deepword">${depthWord(h.depth+S.add)}</p></div><div id="ruler">${ruler(h.depth, S.add)}</div></div>
   <label for="add"><b>What if it snowed more?</b> <span class="soft">Slide to add snow and watch ${h.me?"the town":"the mountain"}.</span></label><input id="add" type="range" min="0" max="18" step="1" value="${S.add}"></div>
   <div class="three" id="fun" style="margin-top:8px">${funTiles(h.depth+S.add, nowOf(h))}</div>
